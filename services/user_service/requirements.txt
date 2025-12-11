@@ -1,0 +1,8 @@
+fastapi[all]
+pydantic
+uvicorn
+python-jose[cryptography] # Залишаємо лише для JWT
+sqlalchemy[asyncio]
+pyodbc
+aioodbc
+bcrypt # <--- ДОДАНО НОВИЙ, ПРЯМИЙ ХЕШЕР

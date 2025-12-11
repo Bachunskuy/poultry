@@ -1,0 +1,8 @@
+fastapi[all]
+pydantic
+uvicorn
+pika
+sqlalchemy[asyncio]
+aioodbc
+python-jose[cryptography]  # <-- ДОДАНО: Для JWT (імпортується як 'jose')
+bcrypt           # <-- ДОДАНО: Для хешування (хоча в Livestock Service не використовується, це гарантує повноту)s

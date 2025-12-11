@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # --- 1. БАЗА ДАНИХ (MS SQL Server) ---
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: mssql
+    environment:
+      ACCEPT_EULA: Y
+      SA_PASSWORD: "P@ssw0rd123!"
+    ports:
+      - "1433:1433" # Стандартний порт MSSQL
+    volumes:
+      - mssql_data:/var/opt/mssql # Зберігання даних на диску
+
+  # --- 2. БРОКЕР ПОВІДОМЛЕНЬ (RabbitMQ) ---
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672" # AMQP порт для сервісів
+      - "15672:15672" # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: password
+
+  # --- 4. МІКРОСЕРВІСИ (Python/FastAPI) ---
+
+  user_service:
+    build: ./services/user_service
+    container_name: user_service
+    command: sh -c "sleep 30 && python -m uvicorn main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    environment:
+      # Рядок підключення для SQLAlchemy (використовуємо ім'я контейнера 'mssql')
+      # Цей рядок відповідає логіці у ваших sql_client.py
+      SQL_CONN_STRING: mssql+aioodbc://mssql/PoultryDB?odbc_connect=DRIVER%3D%7BODBC+Driver+17+for+SQL+Server%7D%3BSERVER%3Dmssql%3BDATABASE%3DPoultryDB%3BUID%3Dsa%3BPWD%3DP%40ssw0rd123%21%3BConnect+Timeout%3D60%3B
+    depends_on:
+      - mssql
+      - rabbitmq
+
+  livestock_service:
+    build: ./services/livestock_service
+    container_name: livestock_service
+    command: sh -c "sleep 30 && python -m uvicorn main:app --host 0.0.0.0 --port 8001"
+    ports:
+      - "8001:8001"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      SQL_CONN_STRING: mssql+aioodbc://mssql/PoultryDB?odbc_connect=DRIVER%3D%7BODBC+Driver+17+for+SQL+Server%7D%3BSERVER%3Dmssql%3BDATABASE%3DPoultryDB%3BUID%3Dsa%3BPWD%3DP%40ssw0rd123%21%3BConnect+Timeout%3D60%3B
+    depends_on:
+      - mssql
+      - rabbitmq
+      - user_service
+
+  recommendation_ai_service:
+    build: ./services/recommendation_ai_service
+    container_name: ai_service
+    # Використовуємо python main.py, оскільки консюмер запускається в окремому потоці
+    command: sh -c "sleep 30 && python main.py"
+    ports:
+      - "8002:8002"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      SQL_CONN_STRING: mssql+aioodbc://mssql/PoultryDB?odbc_connect=DRIVER%3D%7BODBC+Driver+17+for+SQL+Server%7D%3BSERVER%3Dmssql%3BDATABASE%3DPoultryDB%3BUID%3Dsa%3BPWD%3DP%40ssw0rd123%21%3BConnect+Timeout%3D60%3B
+    depends_on:
+      - mssql
+      - rabbitmq
+      - user_service
+
+
+  resource_service:
+    build: ./services/resource_service
+    container_name: resource_service
+    command: sh -c "sleep 30 && python -m uvicorn main:app --host 0.0.0.0 --port 8003"
+    ports:
+      - "8003:8003"
+    environment:
+      SQL_CONN_STRING: mssql+aioodbc://mssql/PoultryDB?odbc_connect=DRIVER%3D%7BODBC+Driver+17+for+SQL+Server%7D%3BSERVER%3Dmssql%3BDATABASE%3DPoultryDB%3BUID%3Dsa%3BPWD%3DP%40ssw0rd123%21%3BConnect+Timeout%3D60%3B
+    depends_on:
+      - mssql
+      - user_service
+
+volumes:
+  mssql_data: {}

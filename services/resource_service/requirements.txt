@@ -1,0 +1,7 @@
+fastapi[all]
+pydantic
+uvicorn
+bcrypt
+python-jose[cryptography]
+sqlalchemy[asyncio]
+aioodbc
