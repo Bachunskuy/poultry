@@ -1,0 +1,70 @@
+.auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: #f4f7f6;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.auth-card {
+    background: white;
+    padding: 40px;
+    border-radius: 15px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 400px;
+    border-top: 8px solid #2d6a4f; /* Зелений колір ферми */
+}
+
+.auth-card h2 {
+    text-align: center;
+    color: #1b4332;
+    margin-bottom: 10px;
+}
+
+.auth-card p {
+    text-align: center;
+    color: #555;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-sizing: border-box; /* Важливо для ширини */
+}
+
+.auth-button {
+    width: 100%;
+    padding: 12px;
+    background-color: #ffb703; /* Жовтий акцент */
+    border: none;
+    border-radius: 8px;
+    color: #1b4332;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.3s;
+    font-size: 16px;
+}
+
+.auth-button:hover {
+    background-color: #fb8500;
+}
+
+.toggle-link {
+    display: block;
+    text-align: center;
+    margin-top: 20px;
+    color: #2d6a4f;
+    text-decoration: none;
+    font-size: 14px;
+    cursor: pointer;
+}

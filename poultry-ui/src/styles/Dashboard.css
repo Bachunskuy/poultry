@@ -1,0 +1,76 @@
+.dashboard-layout {
+    display: flex;
+    height: 100vh;
+    background-color: #f4f7f6;
+}
+
+/* Бокова панель */
+.sidebar {
+    width: 280px;
+    background-color: #1b4332; /* Твій темний зелений */
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* Розносить меню і кнопку виходу */
+    padding: 30px 20px;
+    box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+}
+
+.sidebar-logo {
+    font-size: 20px;
+    font-weight: bold;
+    text-align: center;
+    color: #ffb703; /* Жовтий акцент */
+    margin-bottom: 50px;
+}
+
+/* Контейнер для меню посередині */
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.menu-item {
+    padding: 12px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-weight: 500;
+    color: #b7e4c7;
+}
+
+.menu-item:hover {
+    background-color: #2d6a4f;
+    color: white;
+}
+
+.menu-item.active {
+    background-color: #ffb703;
+    color: #1b4332;
+}
+
+/* Кнопка виходу внизу */
+.logout-button {
+    padding: 12px;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.3s;
+    font-weight: bold;
+}
+
+.logout-button:hover {
+    background-color: #e63946; /* Червоний при наведенні */
+    border-color: #e63946;
+}
+
+/* Головна контентна область */
+.main-content {
+    flex-grow: 1;
+    padding: 40px;
+    overflow-y: auto;
+}
