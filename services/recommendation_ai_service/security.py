@@ -11,9 +11,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/users/token")
 
 
 async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserInDB:
-    """
-    Декодує токен JWT для використання в роутах Livestock Service.
-    """
+
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",

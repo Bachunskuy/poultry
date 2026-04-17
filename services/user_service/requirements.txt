@@ -1,8 +1,9 @@
 fastapi[all]
 pydantic
 uvicorn
-python-jose[cryptography] # Залишаємо лише для JWT
+python-jose[cryptography]
 sqlalchemy[asyncio]
 pyodbc
 aioodbc
-bcrypt # <--- ДОДАНО НОВИЙ, ПРЯМИЙ ХЕШЕР
+passlib[bcrypt]  # <--- Переконайся, що це є
+bcrypt

@@ -5,9 +5,8 @@ from datetime import datetime
 ResourceType = Literal["feed", "water", "vaccine", "electricity", "other"]
 
 class UserInDB(BaseModel):
-    # Ці поля повинні відповідати тому, що ви отримуєте з токена або з User Service
     email: str
-    hashed_password: Optional[str] = None # Не обов'язково, але потрібно для сумісності з User Service
+    hashed_password: Optional[str] = None
     full_name: str = ""
     is_active: bool = True
     role: str = "farmer"
@@ -15,11 +14,9 @@ class UserInDB(BaseModel):
     class Config:
         from_attributes = True
 
-# Модель для даних, закодованих у JWT токені
 class TokenData(BaseModel):
     email: Optional[str] = None
     role: Optional[str] = None
-# 1. Модель для ресурсу (запасу)
 class Resource(BaseModel):
     id: Optional[int] = None
     name: str = Field(..., description="Назва ресурсу (наприклад, Комбікорм 'Старт')")
@@ -31,7 +28,6 @@ class Resource(BaseModel):
         from_attributes = True
 
 
-# 2. Модель для створення/оновлення ресурсу
 class ResourceCreate(BaseModel):
     name: str
     resource_type: ResourceType
@@ -39,7 +35,6 @@ class ResourceCreate(BaseModel):
     current_stock: float = 0.0
 
 
-# 3. Модель для обліку транзакції (витрати/поповнення)
 class Transaction(BaseModel):
     id: Optional[int] = None
     resource_id: int

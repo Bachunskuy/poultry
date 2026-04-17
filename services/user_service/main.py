@@ -1,68 +1,56 @@
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, HTTPException, status, Depends
 from fastapi.security import OAuth2PasswordRequestForm
-import uvicorn
-from datetime import timedelta
-from models import UserCreate, User, Token, UserInDB
-from hashing import verify_password # <--- НОВИЙ ІМПОРТ
-from security import (
-    create_access_token,
-    get_current_user,
-    ACCESS_TOKEN_EXPIRE_MINUTES,
+from models import UserCreate, UserResponse, Token
+from sql_client import init_db, AsyncSessionLocal, UserTable, get_user_by_username, get_user_by_email
+from security import hash_password, verify_password, create_access_token
+from fastapi.middleware.cors import CORSMiddleware
+
+app = FastAPI(title="Poultry Farm User Service")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Дозволити всі джерела
+    allow_credentials=True,
+    allow_methods=["*"],  # Дозволити всі методи (GET, POST, OPTIONS, etc.)
+    allow_headers=["*"],  # Дозволити всі заголовки
 )
-# ВИПРАВЛЕНО: Додаємо init_db до імпорту з sql_client
-from sql_client import mssql_select_user_by_email, mssql_insert_new_user, init_db # <--- ДОДАНО init_db
-app = FastAPI(title="User Service - Auth & Registration")
 
 @app.on_event("startup")
-async def startup_event():
-    print(" [i] Initializing MS SQL Database...")
-    await init_db() # Тепер функція знайдена
+async def startup():
+    await init_db()
 
-@app.post("/api/v1/users/register", response_model=User, status_code=status.HTTP_201_CREATED)
-async def register_user(user_data: UserCreate):
-    """Реєстрація нового користувача (виконує реальний MS SQL INSERT)."""
-
-    if await mssql_select_user_by_email(user_data.email):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered"
-        )
-
-    db_user = await mssql_insert_new_user(user_data)
-
-    return User(**db_user.model_dump())
-
-@app.post("/api/v1/users/token", response_model=Token)
-async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()):
-    """Видача JWT токена при успішному вході (виконує реальний MS SQL SELECT)."""
-
-    user_data = await mssql_select_user_by_email(form_data.username)
-
-    # ... (Решта логіки входу) ...
-    if not user_data or not verify_password(form_data.password, user_data.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = create_access_token(
-        data={"sub": user_data.email, "role": user_data.role},
-        expires_delta=access_token_expires
+@app.post("/api/v1/register", response_model=UserResponse)
+async def register(user_in: UserCreate):
+    # Перевірка чи юзер вже існує
+    if await get_user_by_username(user_in.username) or await get_user_by_email(user_in.email):
+        raise HTTPException(status_code=400, detail="User with this username or email already exists")
+    
+    new_user = UserTable(
+        company_name=user_in.company_name,
+        first_name=user_in.first_name,
+        last_name=user_in.last_name,
+        phone=user_in.phone,
+        email=user_in.email,
+        username=user_in.username,
+        hashed_password=hash_password(user_in.password),
+        role="manager" # Перша реєстрація завжди керівник
     )
 
-    return {"access_token": access_token, "token_type": "bearer"}
+    async with AsyncSessionLocal() as session:
+        session.add(new_user)
+        await session.commit()
+        await session.refresh(new_user)
+        return new_user
 
-@app.get("/api/v1/users/me", response_model=User)
-async def read_users_me(current_user: UserInDB = Depends(get_current_user)):
-    """Отримання даних про поточного користувача (захищено)."""
-    return User(**current_user.model_dump())
-
-
-if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
-
-
-if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+@app.post("/api/v1/login", response_model=Token)
+async def login(form_data: OAuth2PasswordRequestForm = Depends()):
+    user = await get_user_by_username(form_data.username)
+    
+    if not user or not verify_password(form_data.password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password"
+        )
+    
+    token = create_access_token(data={"sub": user.username, "role": user.role})
+    return {"access_token": token, "token_type": "bearer"}
